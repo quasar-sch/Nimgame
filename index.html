@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NIM GAME</title>
+<style>
+  :root {
+    --bg1: #21170f;
+    --bg2: #5b2e17;
+    --panel: rgba(255, 248, 236, 0.94);
+    --panel2: #fff9ef;
+    --ink: #2b2119;
+    --muted: #7a6553;
+    --line: #ead7c2;
+    --accent: #ff8a2a;
+    --accent2: #ffbd59;
+    --danger: #ef4444;
+    --good: #22c55e;
+    --blue: #3b82f6;
+    --shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    --radius: 30px;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 20% 10%, rgba(255, 190, 89, 0.35), transparent 30%),
+      radial-gradient(circle at 80% 90%, rgba(255, 138, 42, 0.28), transparent 35%),
+      linear-gradient(135deg, var(--bg1), var(--bg2));
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 22px;
+  }
+
+  .app {
+    width: min(1050px, 100%);
+  }
+
+  .screen {
+    display: none;
+  }
+
+  .screen.active {
+    display: block;
+  }
+
+  .game-shell {
+    background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: var(--radius);
+    padding: clamp(22px, 4vw, 38px);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(10px);
+    text-align: center;
+  }
+
+  .title {
+    text-align: center;
+    color: #fff6e7;
+    margin: 8px 0 20px;
+    text-shadow: 0 6px 18px rgba(0,0,0,0.35);
+  }
+
+  .title h1 {
+    margin: 0;
+    font-size: clamp(48px, 9vw, 92px);
+    line-height: 0.95;
+    letter-spacing: -0.08em;
+    font-weight: 1000;
+  }
+
+  .title p {
+    margin: 10px 0 0;
+    font-size: clamp(18px, 3vw, 28px);
+    font-weight: 900;
+    color: #ffd89f;
+  }
+
+  button {
+    border: 0;
+    border-radius: 999px;
+    padding: 15px 22px;
+    font-size: 16px;
+    font-weight: 950;
+    cursor: pointer;
+    font-family: inherit;
+    color: #fff;
+    background: linear-gradient(180deg, var(--accent2), var(--accent));
+    box-shadow: 0 8px 0 #a64a18, 0 16px 28px rgba(120, 55, 16, 0.25);
+    transition: transform 0.12s ease, filter 0.12s ease, opacity 0.12s ease;
+  }
+
+  button:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.03);
+  }
+
+  button:active {
+    transform: translateY(3px);
+    box-shadow: 0 4px 0 #a64a18, 0 8px 18px rgba(120, 55, 16, 0.25);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+    filter: grayscale(0.3);
+  }
+
+  button.secondary {
+    color: var(--ink);
+    background: #ead8c3;
+    box-shadow: 0 6px 0 #b89c7f, 0 12px 22px rgba(80, 45, 18, 0.12);
+  }
+
+  button.secondary:active {
+    box-shadow: 0 3px 0 #b89c7f, 0 8px 14px rgba(80, 45, 18, 0.12);
+  }
+
+  button.danger {
+    background: linear-gradient(180deg, #fb7185, #ef4444);
+    box-shadow: 0 8px 0 #9f1239, 0 16px 28px rgba(127, 29, 29, 0.22);
+  }
+
+  button.good {
+    background: linear-gradient(180deg, #4ade80, #22c55e);
+    box-shadow: 0 8px 0 #15803d, 0 16px 28px rgba(20, 83, 45, 0.22);
+  }
+
+  .main-buttons {
+    display: grid;
+    gap: 16px;
+    width: min(520px, 100%);
+    margin: 24px auto 0;
+  }
+
+  .main-button {
+    min-height: 76px;
+    font-size: clamp(20px, 3vw, 28px);
+  }
+
+  .skin-row {
+    display: inline-flex;
+    gap: 10px;
+    padding: 8px;
+    margin-top: 24px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid var(--line);
+  }
+
+  .skin-button {
+    box-shadow: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 10px 16px;
+    font-size: 15px;
+  }
+
+  .skin-button:hover,
+  .skin-button:active {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .skin-button.active {
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 5px 15px rgba(80, 45, 18, 0.12);
+  }
+
+  .screen-title {
+    font-size: clamp(34px, 5vw, 54px);
+    margin: 0 0 8px;
+    letter-spacing: -0.06em;
+    font-weight: 1000;
+  }
+
+  .screen-sub {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .choice-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 20px;
+  }
+
+  .choice-card {
+    background: var(--panel2);
+    border: 2px solid var(--line);
+    border-radius: 28px;
+    padding: 28px 20px;
+    cursor: pointer;
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .choice-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent);
+    box-shadow: 0 14px 30px rgba(120, 55, 16, 0.14);
+  }
+
+  .choice-icon {
+    font-size: 44px;
+    margin-bottom: 12px;
+  }
+
+  .choice-card h3 {
+    margin: 0;
+    font-size: clamp(26px, 4vw, 38px);
+    letter-spacing: -0.05em;
+  }
+
+  .choice-card p {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .top-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 22px;
+    flex-wrap: wrap;
+  }
+
+  .custom-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    text-align: left;
+    margin-top: 22px;
+  }
+
+  .field {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 14px;
+  }
+
+  label {
+    display: block;
+    font-weight: 950;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  input,
+  select {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 13px 14px;
+    font-size: 18px;
+    font-weight: 800;
+    text-align: center;
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+    font-family: inherit;
+  }
+
+  input:focus,
+  select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(255, 138, 42, 0.16);
+  }
+
+  .hint {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: center;
+    margin-top: 8px;
+    font-weight: 650;
+  }
+
+  .notice {
+    margin-top: 18px;
+    background: #fff1dd;
+    color: #76502d;
+    border: 1px solid #efd0a9;
+    border-radius: 20px;
+    padding: 13px 16px;
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.45;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .game-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .mini-title {
+    text-align: left;
+  }
+
+  .mini-title h2 {
+    margin: 0;
+    font-size: clamp(24px, 4vw, 40px);
+    letter-spacing: -0.06em;
+  }
+
+  .mini-title p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-weight: 750;
+  }
+
+  .pill {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 10px 15px;
+    font-weight: 950;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .score-board {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .score {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 16px 10px;
+  }
+
+  .score .label {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 850;
+    margin-bottom: 4px;
+  }
+
+  .score .value {
+    font-size: clamp(34px, 6vw, 58px);
+    line-height: 1;
+    font-weight: 1000;
+    letter-spacing: -0.06em;
+  }
+
+  .score .small-value {
+    font-size: clamp(28px, 5vw, 42px);
+  }
+
+  .turn-banner {
+    background: linear-gradient(180deg, #fff, #fff4e6);
+    border: 2px solid #f0cfaa;
+    border-radius: 26px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    font-size: clamp(20px, 3vw, 30px);
+    font-weight: 1000;
+    letter-spacing: -0.04em;
+  }
+
+  .objects-stage {
+    background:
+      radial-gradient(circle at 50% 20%, rgba(255,255,255,0.95), rgba(255,248,236,0.74)),
+      linear-gradient(180deg, #fff9ef, #f5dfc5);
+    border: 2px solid var(--line);
+    border-radius: 34px;
+    padding: clamp(18px, 3vw, 30px);
+    min-height: 360px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .objects {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+    gap: 18px 12px;
+    align-items: end;
+    justify-items: center;
+  }
+
+  .item-wrap {
+    width: 40px;
+    height: 92px;
+    border-radius: 22px;
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+  }
+
+  .item-wrap:hover {
+    transform: translateY(-3px);
+    background: rgba(255, 138, 42, 0.10);
+  }
+
+  .item-wrap.selected {
+    transform: translateY(-8px);
+    background: rgba(59, 130, 246, 0.15);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.18), 0 10px 20px rgba(59, 130, 246, 0.14);
+  }
+
+  .item-wrap.taken {
+    opacity: 0.1;
+    pointer-events: none;
+    transform: translateY(20px) rotate(10deg);
+  }
+
+  .match-item {
+    width: 14px;
+    height: 72px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #bd7433, #f7d99c 52%, #9f551f);
+    position: relative;
+    box-shadow: inset -2px 0 2px rgba(0,0,0,0.14);
+  }
+
+  .match-item::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 23px;
+    height: 23px;
+    border-radius: 55% 55% 45% 45%;
+    background: radial-gradient(circle at 30% 25%, #ffbaaa, #ef3b2f 45%, #7b120c 100%);
+  }
+
+  .stone-item {
+    width: 34px;
+    height: 28px;
+    border-radius: 48% 52% 44% 56%;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255,255,255,0.7), transparent 24%),
+      linear-gradient(135deg, #a8b0bc, #4b5563);
+    box-shadow: inset -4px -5px 8px rgba(0,0,0,0.22), 0 6px 10px rgba(0,0,0,0.15);
+    margin-bottom: 8px;
+    transform: rotate(var(--rot));
+  }
+
+  .game-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: min(520px, 100%);
+    margin: 20px auto 0;
+  }
+
+  .take-button {
+    grid-column: 1 / -1;
+    min-height: 66px;
+    font-size: clamp(22px, 4vw, 34px);
+  }
+
+  .tiny-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+
+  .tiny-actions button {
+    font-size: 14px;
+    padding: 10px 15px;
+  }
+
+  .result-title {
+    font-size: clamp(42px, 8vw, 78px);
+    line-height: 0.98;
+    margin: 0 0 14px;
+    letter-spacing: -0.08em;
+    font-weight: 1000;
+  }
+
+  .result-text {
+    color: var(--muted);
+    font-size: clamp(18px, 3vw, 24px);
+    font-weight: 850;
+    margin: 0 0 22px;
+  }
+
+  .shake {
+    animation: shake 0.24s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+
+  @media (max-width: 760px) {
+    body {
+      padding: 14px;
+      align-items: flex-start;
+    }
+
+    .choice-grid,
+    .custom-form,
+    .score-board {
+      grid-template-columns: 1fr;
+    }
+
+    .game-top {
+      flex-direction: column;
+      text-align: center;
+    }
+
+    .mini-title {
+      text-align: center;
+    }
+
+    .objects {
+      grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+      gap: 14px 8px;
+    }
+
+    .item-wrap {
+      width: 32px;
+      height: 76px;
+    }
+
+    .match-item {
+      height: 58px;
+    }
+
+    .objects-stage {
+      min-height: 300px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="title">
+    <h1>NIM GAME</h1>
+    <p>마지막을 집지 마!</p>
+  </div>
+
+  <!-- HOME -->
+  <section id="homeScreen" class="screen active">
+    <div class="game-shell">
+      <div class="main-buttons">
+        <button class="main-button" onclick="openComputerMenu()">VS 컴퓨터</button>
+        <button class="main-button" onclick="openMultiMenu()">멀티플레이</button>
+        <button class="main-button" onclick="openCustomMenu()">커스텀</button>
+      </div>
+
+      <div class="skin-row">
+        <button id="skinMatchBtn" class="skin-button active" onclick="setSkin('match')">🔥 성냥</button>
+        <button id="skinStoneBtn" class="skin-button" onclick="setSkin('stone')">🪨 돌</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPUTER -->
+  <section id="computerScreen" class="screen">
+    <div class="game-shell">
+      <h2 class="screen-title">VS 컴퓨터</h2>
+      <p class="screen-sub">난이도를 선택하세요</p>
+
+      <div class="choice-grid">
+        <div class="choice-card" onclick="startComputerGame('easy')">
+          <div class="choice-icon">🙂</div>
+          <h3>쉬움</h3>
+          <p>13개 · 랜덤 AI</p>
+        </div>
+
+        <div class="choice-card" onclick="startComputerGame('hard')">
+          <div class="choice-icon">🔥</div>
+          <h3>어려움</h3>
+          <p>31개 · 전략 AI</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="secondary" onclick="showScreen('homeScreen')">처음으로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MULTI -->
+  <section id="multiScreen" class="screen">
+    <div class="game-shell">
+      <h2 class="screen-title">멀티플레이</h2>
+      <p class="screen-sub">몇 개로 시작할까요?</p>
+
+      <div class="choice-grid">
+        <div class="choice-card" onclick="startMultiGame(13)">
+          <div class="choice-icon">⚡</div>
+          <h3>13개</h3>
+          <p>짧은 게임</p>
+        </div>
+
+        <div class="choice-card" onclick="startMultiGame(31)">
+          <div class="choice-icon">🏆</div>
+          <h3>31개</h3>
+          <p>긴 게임</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="secondary" onclick="showScreen('homeScreen')">처음으로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CUSTOM -->
+  <section id="customScreen" class="screen">
+    <div class="game-shell">
+      <h2 class="screen-title">커스텀</h2>
+      <p class="screen-sub">규칙을 직접 정하세요</p>
+
+      <div class="custom-form">
+        <div class="field">
+          <label for="customMode">모드</label>
+          <select id="customMode" onchange="refreshCustomVisibility()">
+            <option value="computer">VS 컴퓨터</option>
+            <option value="multi">멀티플레이</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="customTotal">시작 개수</label>
+          <input id="customTotal" type="number" min="3" max="150" value="13" />
+          <div class="hint">3~150개</div>
+        </div>
+
+        <div class="field">
+          <label for="customMaxTake">최대 선택</label>
+          <input id="customMaxTake" type="number" min="2" max="20" value="3" />
+          <div class="hint">2~20개, 시작 개수보다 작게</div>
+        </div>
+
+        <div class="field">
+          <label for="customRule">규칙</label>
+          <select id="customRule">
+            <option value="misere">마지막이면 패배</option>
+            <option value="normal">마지막이면 승리</option>
+          </select>
+        </div>
+
+        <div id="customAiField" class="field">
+          <label for="customAi">AI</label>
+          <select id="customAi">
+            <option value="easy">쉬움</option>
+            <option value="hard">어려움</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="customSkin">스킨</label>
+          <select id="customSkin" onchange="setSkin(this.value)">
+            <option value="match">성냥</option>
+            <option value="stone">돌</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="multiFreeNote" class="notice hidden">
+        멀티플레이는 플레이어 수를 따로 세지 않습니다. 실제 순서대로 돌아가며 누르면 됩니다.
+      </div>
+
+      <div class="top-actions">
+        <button onclick="startCustomGame()">시작</button>
+        <button class="secondary" onclick="resetCustomDefaults()">초기화</button>
+        <button class="secondary" onclick="showScreen('homeScreen')">처음으로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="gameScreen" class="screen">
+    <div class="game-shell">
+      <div class="game-top">
+        <div class="mini-title">
+          <h2 id="gameTitle">게임 진행</h2>
+          <p id="turnText">가져갈 것을 고르세요</p>
+        </div>
+        <div id="skinBadge" class="pill">🔥 성냥</div>
+      </div>
+
+      <div class="score-board">
+        <div class="score">
+          <div class="label">남은 개수</div>
+          <div id="remainingDisplay" class="value">13</div>
+        </div>
+        <div class="score">
+          <div class="label">선택</div>
+          <div id="selectedDisplay" class="value small-value">0</div>
+        </div>
+        <div class="score">
+          <div class="label">최대</div>
+          <div id="maxTakeDisplay" class="value small-value">3</div>
+        </div>
+      </div>
+
+      <div id="turnBanner" class="turn-banner">다음 사람 차례</div>
+
+      <div id="objectsStage" class="objects-stage">
+        <div id="objects" class="objects"></div>
+      </div>
+
+      <div class="game-controls">
+        <button id="takeButton" class="good take-button" onclick="confirmTake()" disabled>가져가기</button>
+        <button class="secondary" onclick="clearSelection()">선택 취소</button>
+        <button class="secondary" onclick="restartSameGame()">다시 하기</button>
+      </div>
+
+      <div class="tiny-actions">
+        <button class="secondary" onclick="showScreen('homeScreen')">처음으로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="resultScreen" class="screen">
+    <div class="game-shell">
+      <h2 id="resultTitle" class="result-title">게임 종료</h2>
+      <p id="resultText" class="result-text"></p>
+
+      <div class="main-buttons">
+        <button onclick="restartSameGame()">다시 하기</button>
+        <button class="secondary" onclick="showScreen('homeScreen')">처음으로</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  const state = {
+    skin: "match",
+    mode: "computer",
+    total: 13,
+    remaining: 13,
+    maxTake: 3,
+    winRule: "misere",
+    aiDifficulty: "easy",
+    players: [],
+    currentIndex: 0,
+    selected: new Set(),
+    gameOver: false,
+    title: "게임 진행"
+  };
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(screen => {
+      screen.classList.remove("active");
+    });
+
+    document.getElementById(id).classList.add("active");
+  }
+
+  function setSkin(skin) {
+    state.skin = skin;
+
+    document.getElementById("skinMatchBtn").classList.toggle("active", skin === "match");
+    document.getElementById("skinStoneBtn").classList.toggle("active", skin === "stone");
+
+    const customSkin = document.getElementById("customSkin");
+    if (customSkin) customSkin.value = skin;
+
+    if (document.getElementById("gameScreen").classList.contains("active")) {
+      renderGame();
+    }
+  }
+
+  function getItemName() {
+    return state.skin === "match" ? "성냥" : "돌";
+  }
+
+  function getItemEmoji() {
+    return state.skin === "match" ? "🔥" : "🪨";
+  }
+
+  function openComputerMenu() {
+    showScreen("computerScreen");
+  }
+
+  function openMultiMenu() {
+    showScreen("multiScreen");
+  }
+
+  function openCustomMenu() {
+    document.getElementById("customSkin").value = state.skin;
+    refreshCustomVisibility();
+    showScreen("customScreen");
+  }
+
+  function startComputerGame(difficulty) {
+    const total = difficulty === "easy" ? 13 : 31;
+
+    startGame({
+      title: difficulty === "easy" ? "VS 컴퓨터 · 쉬움" : "VS 컴퓨터 · 어려움",
+      mode: "computer",
+      total,
+      maxTake: 3,
+      winRule: "misere",
+      aiDifficulty: difficulty,
+      players: [
+        { name: "플레이어", type: "human" },
+        { name: "컴퓨터", type: "computer" }
+      ]
+    });
+  }
+
+  function startMultiGame(total) {
+    startGame({
+      title: `멀티플레이 · ${total}개`,
+      mode: "multi",
+      total,
+      maxTake: 3,
+      winRule: "misere",
+      aiDifficulty: "easy",
+      players: [
+        { name: "다음 사람", type: "human" }
+      ]
+    });
+  }
+
+  function refreshCustomVisibility() {
+    const mode = document.getElementById("customMode").value;
+
+    document.getElementById("customAiField").classList.toggle("hidden", mode !== "computer");
+    document.getElementById("multiFreeNote").classList.toggle("hidden", mode !== "multi");
+  }
+
+  function resetCustomDefaults() {
+    document.getElementById("customMode").value = "computer";
+    document.getElementById("customTotal").value = 13;
+    document.getElementById("customMaxTake").value = 3;
+    document.getElementById("customRule").value = "misere";
+    document.getElementById("customAi").value = "easy";
+    document.getElementById("customSkin").value = "match";
+
+    setSkin("match");
+    refreshCustomVisibility();
+  }
+
+  function startCustomGame() {
+    const mode = document.getElementById("customMode").value;
+    const total = clamp(parseInt(document.getElementById("customTotal").value, 10), 3, 150);
+    const maxTake = clamp(parseInt(document.getElementById("customMaxTake").value, 10), 2, 20);
+    const winRule = document.getElementById("customRule").value;
+    const aiDifficulty = document.getElementById("customAi").value;
+    const skin = document.getElementById("customSkin").value;
+
+    if (maxTake >= total) {
+      alert("최대 선택 개수는 시작 개수보다 작아야 합니다.");
+      return;
+    }
+
+    setSkin(skin);
+
+    const players = mode === "computer"
+      ? [
+          { name: "플레이어", type: "human" },
+          { name: "컴퓨터", type: "computer" }
+        ]
+      : [
+          { name: "다음 사람", type: "human" }
+        ];
+
+    startGame({
+      title: mode === "computer" ? "커스텀 · 컴퓨터" : "커스텀 · 멀티",
+      mode,
+      total,
+      maxTake,
+      winRule,
+      aiDifficulty,
+      players
+    });
+  }
+
+  function startGame(config) {
+    state.title = config.title;
+    state.mode = config.mode;
+    state.total = config.total;
+    state.remaining = config.total;
+    state.maxTake = config.maxTake;
+    state.winRule = config.winRule;
+    state.aiDifficulty = config.aiDifficulty;
+    state.players = config.players.map(player => ({ ...player }));
+    state.currentIndex = 0;
+    state.selected = new Set();
+    state.gameOver = false;
+
+    renderGame();
+    showScreen("gameScreen");
+    maybeComputerTurn();
+  }
+
+  function renderGame() {
+    const itemName = getItemName();
+    const selectedCount = state.selected.size;
+    const current = state.players[state.currentIndex];
+    const maxNow = Math.min(state.maxTake, state.remaining);
+
+    document.getElementById("gameTitle").textContent = state.title;
+    document.getElementById("skinBadge").textContent = `${getItemEmoji()} ${itemName}`;
+    document.getElementById("remainingDisplay").textContent = state.remaining;
+    document.getElementById("selectedDisplay").textContent = selectedCount;
+    document.getElementById("maxTakeDisplay").textContent = state.maxTake;
+
+    if (state.mode === "multi") {
+      document.getElementById("turnBanner").textContent = "다음 사람 차례";
+      document.getElementById("turnText").textContent = `${itemName} ${maxNow}개까지 선택`;
+    } else if (current.type === "computer") {
+      document.getElementById("turnBanner").textContent = "컴퓨터 차례";
+      document.getElementById("turnText").textContent = "컴퓨터가 고르는 중...";
+    } else {
+      document.getElementById("turnBanner").textContent = "플레이어 차례";
+      document.getElementById("turnText").textContent = `${itemName} ${maxNow}개까지 선택`;
+    }
+
+    document.getElementById("takeButton").disabled =
+      state.gameOver ||
+      current.type === "computer" ||
+      selectedCount < 1 ||
+      selectedCount > maxNow;
+
+    renderObjects();
+  }
+
+  function renderObjects() {
+    const wrap = document.getElementById("objects");
+    wrap.innerHTML = "";
+
+    const taken = state.total - state.remaining;
+    const current = state.players[state.currentIndex];
+    const isComputerTurn = current.type === "computer";
+
+    for (let i = 0; i < state.total; i++) {
+      const itemWrap = document.createElement("div");
+      itemWrap.className = "item-wrap";
+
+      const isTaken = i < taken;
+      const isSelectable = !isTaken && !isComputerTurn && !state.gameOver;
+      const liveIndex = i - taken;
+
+      if (isTaken) {
+        itemWrap.classList.add("taken");
+      }
+
+      if (state.selected.has(liveIndex)) {
+        itemWrap.classList.add("selected");
+      }
+
+      if (isSelectable) {
+        itemWrap.onclick = () => toggleSelect(liveIndex);
+      }
+
+      if (state.skin === "match") {
+        const item = document.createElement("div");
+        item.className = "match-item";
+        itemWrap.appendChild(item);
+      } else {
+        const item = document.createElement("div");
+        item.className = "stone-item";
+        item.style.setProperty("--rot", `${((i * 37) % 28) - 14}deg`);
+        itemWrap.appendChild(item);
+      }
+
+      wrap.appendChild(itemWrap);
+    }
+  }
+
+  function toggleSelect(liveIndex) {
+    if (state.selected.has(liveIndex)) {
+      state.selected.delete(liveIndex);
+      renderGame();
+      return;
+    }
+
+    if (state.selected.size >= Math.min(state.maxTake, state.remaining)) {
+      const stage = document.getElementById("objectsStage");
+      stage.classList.remove("shake");
+      void stage.offsetWidth;
+      stage.classList.add("shake");
+      return;
+    }
+
+    state.selected.add(liveIndex);
+    renderGame();
+  }
+
+  function clearSelection() {
+    state.selected.clear();
+    renderGame();
+  }
+
+  function confirmTake() {
+    const amount = state.selected.size;
+    if (amount < 1) return;
+    takeItems(amount);
+  }
+
+  function takeItems(amount) {
+    if (state.gameOver) return;
+
+    const current = state.players[state.currentIndex];
+    const legalMax = Math.min(state.maxTake, state.remaining);
+
+    if (amount < 1 || amount > legalMax) return;
+
+    state.remaining -= amount;
+    state.selected.clear();
+
+    if (state.remaining === 0) {
+      finishGame(current);
+      return;
+    }
+
+    if (state.mode === "computer") {
+      state.currentIndex = (state.currentIndex + 1) % state.players.length;
+    }
+
+    renderGame();
+    maybeComputerTurn();
+  }
+
+  function maybeComputerTurn() {
+    const current = state.players[state.currentIndex];
+
+    if (state.gameOver || current.type !== "computer") return;
+
+    renderGame();
+
+    setTimeout(() => {
+      const amount = chooseComputerMove();
+      highlightComputerChoice(amount);
+
+      setTimeout(() => {
+        takeItems(amount);
+      }, 520);
+    }, 560);
+  }
+
+  function highlightComputerChoice(amount) {
+    state.selected.clear();
+
+    for (let i = 0; i < amount; i++) {
+      state.selected.add(i);
+    }
+
+    renderGame();
+  }
+
+  function chooseComputerMove() {
+    const legalMax = Math.min(state.maxTake, state.remaining);
+
+    if (state.aiDifficulty === "easy") {
+      return chooseEasyMove(legalMax);
+    }
+
+    return state.winRule === "normal"
+      ? chooseHardNormal(legalMax)
+      : chooseHardMisere(legalMax);
+  }
+
+  function chooseEasyMove(legalMax) {
+    if (state.remaining <= state.maxTake) {
+      if (state.winRule === "misere" && state.remaining > 1) {
+        return state.remaining - 1;
+      }
+
+      if (state.winRule === "normal") {
+        return legalMax;
+      }
+    }
+
+    if (Math.random() < 0.22) {
+      return state.winRule === "misere"
+        ? chooseHardMisere(legalMax)
+        : chooseHardNormal(legalMax);
+    }
+
+    return randomInt(1, legalMax);
+  }
+
+  function chooseHardNormal(legalMax) {
+    const cycle = state.maxTake + 1;
+    const remainder = state.remaining % cycle;
+
+    if (remainder === 0) {
+      return randomInt(1, legalMax);
+    }
+
+    return Math.min(remainder, legalMax);
+  }
+
+  function chooseHardMisere(legalMax) {
+    if (state.remaining === 1) {
+      return 1;
+    }
+
+    if (state.remaining <= state.maxTake + 1) {
+      return state.remaining - 1;
+    }
+
+    const cycle = state.maxTake + 1;
+    const targetRemainder = 1;
+    const remainder = state.remaining % cycle;
+
+    let move = remainder - targetRemainder;
+    if (move < 0) move += cycle;
+
+    if (move >= 1 && move <= legalMax) {
+      return move;
+    }
+
+    return randomInt(1, legalMax);
+  }
+
+  function finishGame(lastTaker) {
+    state.gameOver = true;
+    renderGame();
+
+    const itemName = getItemName();
+    const resultTitle = document.getElementById("resultTitle");
+    const resultText = document.getElementById("resultText");
+
+    if (state.mode === "multi") {
+      if (state.winRule === "misere") {
+        resultTitle.textContent = "패배!";
+        resultText.textContent = `마지막 ${itemName}을 가져간 사람이 졌습니다.`;
+      } else {
+        resultTitle.textContent = "승리!";
+        resultText.textContent = `마지막 ${itemName}을 가져간 사람이 이겼습니다.`;
+      }
+
+      setTimeout(() => showScreen("resultScreen"), 450);
+      return;
+    }
+
+    if (state.winRule === "misere") {
+      const loser = lastTaker;
+      const winner = state.players.find(player => player !== loser);
+
+      if (loser.type === "computer") {
+        resultTitle.textContent = "승리!";
+        resultText.textContent = `컴퓨터가 마지막 ${itemName}을 가져갔습니다.`;
+      } else {
+        resultTitle.textContent = "패배!";
+        resultText.textContent = `마지막 ${itemName}을 가져갔습니다.`;
+      }
+    } else {
+      if (lastTaker.type === "computer") {
+        resultTitle.textContent = "패배!";
+        resultText.textContent = `컴퓨터가 마지막 ${itemName}을 가져갔습니다.`;
+      } else {
+        resultTitle.textContent = "승리!";
+        resultText.textContent = `마지막 ${itemName}을 가져갔습니다.`;
+      }
+    }
+
+    setTimeout(() => showScreen("resultScreen"), 450);
+  }
+
+  function restartSameGame() {
+    startGame({
+      title: state.title,
+      mode: state.mode,
+      total: state.total,
+      maxTake: state.maxTake,
+      winRule: state.winRule,
+      aiDifficulty: state.aiDifficulty,
+      players: state.players.map(player => ({ ...player }))
+    });
+  }
+
+  function clamp(value, min, max) {
+    if (Number.isNaN(value)) return min;
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  refreshCustomVisibility();
+</script>
+</body>
+</html>
