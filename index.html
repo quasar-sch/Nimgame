@@ -589,20 +589,20 @@
     </div>
   </section>
 
-  <!-- COMPUTER -->
+  <!-- COMPUTER DIFFICULTY -->
   <section id="computerScreen" class="screen">
     <div class="game-shell">
       <h2 class="screen-title">VS 컴퓨터</h2>
       <p class="screen-sub">난이도를 선택하세요</p>
 
       <div class="choice-grid">
-        <div class="choice-card" onclick="startComputerGame('easy')">
+        <div class="choice-card" onclick="chooseComputerDifficulty('easy')">
           <div class="choice-icon">🙂</div>
           <h3>쉬움</h3>
           <p>13개 · 랜덤 AI</p>
         </div>
 
-        <div class="choice-card" onclick="startComputerGame('hard')">
+        <div class="choice-card" onclick="chooseComputerDifficulty('hard')">
           <div class="choice-icon">🔥</div>
           <h3>어려움</h3>
           <p>31개 · 전략 AI</p>
@@ -610,6 +610,33 @@
       </div>
 
       <div class="top-actions">
+        <button class="secondary" onclick="showScreen('homeScreen')">처음으로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPUTER ORDER -->
+  <section id="orderScreen" class="screen">
+    <div class="game-shell">
+      <h2 class="screen-title">선공 선택</h2>
+      <p id="orderSub" class="screen-sub">누가 먼저 시작할까요?</p>
+
+      <div class="choice-grid">
+        <div class="choice-card" onclick="startComputerGameWithOrder('player')">
+          <div class="choice-icon">🙋</div>
+          <h3>내가 먼저</h3>
+          <p>플레이어 선공</p>
+        </div>
+
+        <div class="choice-card" onclick="startComputerGameWithOrder('computer')">
+          <div class="choice-icon">🤖</div>
+          <h3>컴퓨터 먼저</h3>
+          <p>컴퓨터 선공</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="secondary" onclick="showScreen('computerScreen')">난이도 다시 선택</button>
         <button class="secondary" onclick="showScreen('homeScreen')">처음으로</button>
       </div>
     </div>
@@ -681,6 +708,14 @@
           <select id="customAi">
             <option value="easy">쉬움</option>
             <option value="hard">어려움</option>
+          </select>
+        </div>
+
+        <div id="customFirstField" class="field">
+          <label for="customFirst">선공</label>
+          <select id="customFirst">
+            <option value="player">플레이어 먼저</option>
+            <option value="computer">컴퓨터 먼저</option>
           </select>
         </div>
 
@@ -775,10 +810,13 @@
     aiDifficulty: "easy",
     players: [],
     currentIndex: 0,
+    firstIndex: 0,
     selected: new Set(),
     gameOver: false,
     title: "게임 진행"
   };
+
+  let pendingComputerDifficulty = "easy";
 
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach(screen => {
@@ -824,8 +862,20 @@
     showScreen("customScreen");
   }
 
-  function startComputerGame(difficulty) {
+  function chooseComputerDifficulty(difficulty) {
+    pendingComputerDifficulty = difficulty;
+
     const total = difficulty === "easy" ? 13 : 31;
+    const label = difficulty === "easy" ? "쉬움 · 13개" : "어려움 · 31개";
+
+    document.getElementById("orderSub").textContent = `${label} / 누가 먼저 시작할까요?`;
+    showScreen("orderScreen");
+  }
+
+  function startComputerGameWithOrder(first) {
+    const difficulty = pendingComputerDifficulty;
+    const total = difficulty === "easy" ? 13 : 31;
+    const firstIndex = first === "computer" ? 1 : 0;
 
     startGame({
       title: difficulty === "easy" ? "VS 컴퓨터 · 쉬움" : "VS 컴퓨터 · 어려움",
@@ -834,6 +884,7 @@
       maxTake: 3,
       winRule: "misere",
       aiDifficulty: difficulty,
+      firstIndex,
       players: [
         { name: "플레이어", type: "human" },
         { name: "컴퓨터", type: "computer" }
@@ -849,6 +900,7 @@
       maxTake: 3,
       winRule: "misere",
       aiDifficulty: "easy",
+      firstIndex: 0,
       players: [
         { name: "다음 사람", type: "human" }
       ]
@@ -859,6 +911,7 @@
     const mode = document.getElementById("customMode").value;
 
     document.getElementById("customAiField").classList.toggle("hidden", mode !== "computer");
+    document.getElementById("customFirstField").classList.toggle("hidden", mode !== "computer");
     document.getElementById("multiFreeNote").classList.toggle("hidden", mode !== "multi");
   }
 
@@ -868,6 +921,7 @@
     document.getElementById("customMaxTake").value = 3;
     document.getElementById("customRule").value = "misere";
     document.getElementById("customAi").value = "easy";
+    document.getElementById("customFirst").value = "player";
     document.getElementById("customSkin").value = "match";
 
     setSkin("match");
@@ -880,6 +934,7 @@
     const maxTake = clamp(parseInt(document.getElementById("customMaxTake").value, 10), 2, 20);
     const winRule = document.getElementById("customRule").value;
     const aiDifficulty = document.getElementById("customAi").value;
+    const first = document.getElementById("customFirst").value;
     const skin = document.getElementById("customSkin").value;
 
     if (maxTake >= total) {
@@ -905,6 +960,7 @@
       maxTake,
       winRule,
       aiDifficulty,
+      firstIndex: mode === "computer" && first === "computer" ? 1 : 0,
       players
     });
   }
@@ -918,7 +974,8 @@
     state.winRule = config.winRule;
     state.aiDifficulty = config.aiDifficulty;
     state.players = config.players.map(player => ({ ...player }));
-    state.currentIndex = 0;
+    state.firstIndex = config.firstIndex || 0;
+    state.currentIndex = state.firstIndex;
     state.selected = new Set();
     state.gameOver = false;
 
@@ -1172,7 +1229,6 @@
 
     if (state.winRule === "misere") {
       const loser = lastTaker;
-      const winner = state.players.find(player => player !== loser);
 
       if (loser.type === "computer") {
         resultTitle.textContent = "승리!";
@@ -1202,6 +1258,7 @@
       maxTake: state.maxTake,
       winRule: state.winRule,
       aiDifficulty: state.aiDifficulty,
+      firstIndex: state.firstIndex,
       players: state.players.map(player => ({ ...player }))
     });
   }
